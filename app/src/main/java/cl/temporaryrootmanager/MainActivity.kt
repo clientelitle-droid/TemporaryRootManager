@@ -27,7 +27,6 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(28), dp(20), dp(28))
         }
         scroll.addView(page)
-
         page.addView(label("TEMPORARY ROOT MANAGER", 13, accent, true))
         page.addView(label("Control claro. Cambios reversibles.", 27, ink, true))
         page.addView(label("Panel inicial para diagnóstico y administración segura de Android. Las operaciones sensibles permanecerán bloqueadas hasta verificar el modelo, firmware, permisos y recuperación disponible.", 15, muted, false))
@@ -53,19 +52,15 @@ class MainActivity : Activity() {
         root.addView(label("TEMPORARY ROOT MANAGER", 12, accent, true))
         root.addView(label(title, 25, ink, true))
         root.addView(label(message, 16, muted, false))
-        val back = Button(this).apply {
+        root.addView(Button(this).apply {
             text = "Volver al panel"
             setOnClickListener { showHome() }
-        }
-        root.addView(back)
+        })
         setContentView(root)
     }
 
-    private fun section(text: String) {
-        val view = label(text, 19, ink, true)
-        view.setPadding(0, dp(22), 0, dp(8))
-        (findViewById<View>(android.R.id.content) as? LinearLayout)?.addView(view)
-    }
+    private fun section(text: String): TextView =
+        label(text, 19, ink, true).apply { setPadding(0, dp(22), 0, dp(8)) }
 
     private fun infoCard(title: String, description: String, action: String, onClick: () -> Unit): View {
         val card = LinearLayout(this).apply {
@@ -77,8 +72,7 @@ class MainActivity : Activity() {
         card.addView(label(title, 18, ink, true))
         card.addView(label(description, 14, muted, false))
         card.addView(Button(this).apply { text = action; setOnClickListener { onClick() } })
-        val params = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
-        card.layoutParams = params
+        card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
         return card
     }
 
