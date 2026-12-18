@@ -2,10 +2,12 @@ package cl.temporaryrootmanager
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.telephony.TelephonyManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
@@ -58,7 +60,9 @@ class MainActivity : Activity() {
         page.addView(section("Funciones avanzadas"))
         card(page, "Imagen del sistema", "Bloqueada: requiere identificar variante exacta, firmware, estado de AVB/particiones, copia compatible y recuperación probada.", "Ver requisitos") { showSystemImageNotice() }
         card(page, "Red y señal", "Muestra el tipo de conexión disponible. Los datos celulares detallados dependen de permisos, módem y operador.", "Ver red") { showNetwork() }
-        card(page, "Batería y rendimiento", "Consulta estado básico de batería y memoria disponible, sin procesos permanentes ni limpiadores agresivos.", "Ver estado") { showPerformance() }
+        card(page, "Batería y rendimiento", "Consulta nivel, temperatura, voltaje y memoria de la aplicación.", "Ver estado") { showPerformance() }
+        card(page, "Diagnóstico de celdas móviles", "Consulta celdas registradas y señal cuando Android concede permisos y el módem expone los datos.", "Consultar celdas") { requestCellInfo() }
+        card(page, "Registro de operaciones", "Consulta el historial local de intentos de retirada y restauración.", "Ver registro") { showOperationLog() }
         page.addView(label("Versión 0.2.0 · Las acciones root requieren autorización explícita.", 12, muted))
         setContentView(ScrollView(this).apply { setBackgroundColor(paper); addView(page) })
     }
@@ -171,6 +175,11 @@ class MainActivity : Activity() {
             .setPositiveButton(if (restore) "Restaurar" else "Retirar") { _, _ ->
                 executor.execute {
                     val result = RootShell.run(command)
+                    val status = if (result.granted && result.exitCode == 0) "OK" else "ERROR"
+                    val entry = "${Date()} | $status | $command | ${result.output.take(500)}"
+                    val prefs = getSharedPreferences("operation_log", MODE_PRIVATE)
+                    val old = prefs.getString("entries", "").orEmpty()
+                    prefs.edit().putString("entries", (entry + "\\n" + old).lines().take(40).joinToString("\\n")).apply()
                     runOnUiThread {
                         showText("Resultado de la operación", "Comando: $command\n\n${result.output}\n\n${if (result.granted && result.exitCode == 0) "El comando terminó correctamente. Reinicia si Android lo solicita y verifica el funcionamiento." else "No se confirmó el cambio. Comprueba root, el nombre del paquete y su estado antes de repetir."}")
                     }
@@ -232,6 +241,49 @@ class MainActivity : Activity() {
             else -> "Otra conexión"
         }
         showText("Diagnóstico de red", "Conexión: $type\nInternet validado: ${caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true}\nConexión no medida: ${caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true}\n\nLa lectura de celdas, bandas, PCI y TAC requiere permisos de telefonía y ubicación, y puede estar limitada por Android, el módem o el operador.")
+    }
+
+    private fun requestCellInfo() {
+        val required = arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ACCESS_FINE_LOCATION)
+        val missing = required.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            requestPermissions(missing.toTypedArray(), 71)
+        } else {
+            showCellInfo()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 71) {
+            if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) showCellInfo()
+            else showText("Permisos no concedidos", "Para consultar celdas, Android requiere permiso de teléfono y ubicación precisa. Puedes seguir usando el resto de la aplicación sin concederlos.")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun showCellInfo() {
+        try {
+            val tm = getSystemService(TELEPHONY_SERVICE) as TelephonyManager
+            val cells = tm.allCellInfo.orEmpty()
+            val details = if (cells.isEmpty()) {
+                "Android no entregó información de celdas. Comprueba que la ubicación esté activada y que exista cobertura. El fabricante o el operador pueden restringir estos datos."
+            } else {
+                cells.take(12).joinToString("\\n\\n") { cell ->
+                    "${cell.javaClass.simpleName} | Registrada: ${cell.isRegistered} | Señal: ${cell.cellSignalStrength.dbm} dBm"
+                }
+            }
+            showText("Celdas móviles", "Celdas detectadas: ${cells.size}\\n\\n$details\\n\\nAndroid y el módem pueden ocultar PCI, TAC, bandas o frecuencias a aplicaciones normales.")
+        } catch (e: SecurityException) {
+            showText("Celdas móviles", "Permiso insuficiente: ${e.message}")
+        } catch (e: Exception) {
+            showText("Celdas móviles", "No se pudo consultar el módem: ${e.message}")
+        }
+    }
+
+    private fun showOperationLog() {
+        val entries = getSharedPreferences("operation_log", MODE_PRIVATE).getString("entries", "").orEmpty()
+        showText("Registro local", if (entries.isBlank()) "Todavía no hay operaciones registradas." else entries)
     }
 
     private fun showPerformance() {
