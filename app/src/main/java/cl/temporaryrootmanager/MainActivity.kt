@@ -231,7 +231,7 @@ class MainActivity : Activity() {
             caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
             else -> "Otra conexión"
         }
-        showText("Diagnóstico de red", "Conexión: $type\nInternet validado: ${caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true}\nConexión no medida: ${caps?.isNotMetered == true}\n\nLa lectura de celdas, bandas, PCI y TAC requiere permisos de telefonía y ubicación, y puede estar limitada por Android, el módem o el operador.")
+        showText("Diagnóstico de red", "Conexión: $type\nInternet validado: ${caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true}\nConexión no medida: ${caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true}\n\nLa lectura de celdas, bandas, PCI y TAC requiere permisos de telefonía y ubicación, y puede estar limitada por Android, el módem o el operador.")
     }
 
     private fun showPerformance() {
