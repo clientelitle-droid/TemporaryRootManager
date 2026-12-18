@@ -1,19 +1,17 @@
 # Roadmap
 
-## Phase 1 — Foundation
-- Kotlin Android application shell.
-- Informational dashboard with explicit operation modes.
-- GitHub Actions debug APK build.
+## 0.2.0 — Diagnostics and guarded package tools
+- [x] Device and firmware read-only diagnostics.
+- [x] Explicit root availability check.
+- [x] Package inventory and search.
+- [x] Guarded per-user removal/restoration for system packages.
+- [x] Export inventory to a user-selected destination (including microSD).
+- [x] Basic network, battery and app-memory diagnostics.
 
-## Phase 2 — Read-only diagnostics
-- Device identity and firmware summary.
-- Root availability detection without attempting privilege escalation.
-- Package inventory and protected-component classification.
-
-## Phase 3 — Reversible package management
-- Per-user package removal and restoration where supported.
-- Verified backups and operation journal.
-
-## Phase 4 — Advanced maintenance
-- Network, battery and performance diagnostics.
-- System-image modification only for verified device/firmware combinations with a tested recovery route.
+## Next
+- [ ] Verify package state after each root operation and persist an operation journal.
+- [ ] Add Android cell-info diagnostics with runtime permission flow and OEM limitations.
+- [ ] Add real backup/restore of selected package APKs where access and licensing allow.
+- [ ] Add battery temperature/charging diagnostics and historical sampling without persistent service.
+- [ ] Device-specific recovery validation and boot/AVB/partition checks.
+- [ ] System-image changes remain disabled until exact Moto G15 SKU and firmware are verified and a tested recovery path exists.
